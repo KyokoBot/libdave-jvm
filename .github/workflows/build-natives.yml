@@ -83,8 +83,9 @@ jobs:
           - os: windows-2022
             target: aarch64-pc-windows-msvc
             cmake_arch: ARM64
-          # macOS Xcode 14 - universal (arm64, arm64e, x86_64)
-          - os: macos-14
+          # macOS - universal (arm64, arm64e, x86_64)
+          # macos-14 runners are retired; the deployment target keeps the minimum at macOS 14
+          - os: macos-26
             target: universal-apple-darwin
             osx_arch: "arm64;arm64e;x86_64"
 
@@ -150,10 +151,11 @@ jobs:
           cmake -S natives -B natives/cmake-build-${{ matrix.target }} -G "Visual Studio 17 2022" -A ${{ matrix.cmake_arch }} -T ClangCL -DCMAKE_BUILD_TYPE=Release -DOPENSSL_NO_ASM=ON
 
       - name: Configure CMake (macOS)
-        if: matrix.os == 'macos-14'
+        if: matrix.os == 'macos-26'
         working-directory: ${{ github.workspace }}
         env:
           CMAKE_OSX_ARCHITECTURES: ${{ matrix.osx_arch }}
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
           cmake -S natives -B natives/cmake-build-${{ matrix.target }} \
             -DCMAKE_BUILD_TYPE=Release \
@@ -225,7 +227,7 @@ jobs:
           path: natives/cmake-build-${{ matrix.target }}/*.pdb
 
       - name: Upload debug symbols (macOS)
-        if: matrix.os == 'macos-14'
+        if: matrix.os == 'macos-26'
         uses: actions/upload-artifact@v6
         with:
           name: natives-symbols-${{ matrix.target }}
