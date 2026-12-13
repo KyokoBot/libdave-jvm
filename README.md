@@ -66,6 +66,9 @@ dependencies {
     implementation("moe.kyokobot.libdave:natives-linux-musl-aarch64:VERSION")
     implementation("moe.kyokobot.libdave:natives-linux-musl-arm:VERSION")
 
+    // Android (bionic, e.g. a JDK running in Termux)
+    implementation("moe.kyokobot.libdave:natives-linux-bionic-aarch64:VERSION")
+
     // Windows
     implementation("moe.kyokobot.libdave:natives-win-x86-64:VERSION")
     implementation("moe.kyokobot.libdave:natives-win-x86:VERSION")

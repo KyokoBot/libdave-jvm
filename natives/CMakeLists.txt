@@ -140,6 +140,12 @@ if(NOT JNI_FOUND)
   message(FATAL_ERROR "JNI not found - did you forget to set JAVA_HOME?")
 endif()
 
+if(DAVE_JVM_ANDROID)
+  # On Android libdave's KeyPairContextType is a JNIEnv*. Compile libdave with the same jni.h as the bindings
+  # (the JDK's JNIEnv_, not the NDK's _JNIEnv), otherwise mls::CreateSession is mangled differently and missing.
+  target_include_directories(libdave SYSTEM PRIVATE ${JNI_INCLUDE_DIRS})
+endif()
+
 set(DJ_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp)
 add_library(dave-jvm SHARED
   ${DJ_ROOT}/bind_decryptor.cpp
