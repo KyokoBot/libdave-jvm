@@ -66,6 +66,13 @@ jobs:
             toolchain: natives/cmake/toolchains/linux-armhf-musl.cmake
             linux_packages: "build-essential cmake ninja-build"
             bootlin_url: "https://toolchains.bootlin.com/downloads/releases/toolchains/armv7-eabihf/tarballs/armv7-eabihf--musl--stable-2022.08-1.tar.bz2"
+          # Android (bionic) - NDK preinstalled on the runner, API level 24 like Termux
+          - os: ubuntu-22.04
+            target: aarch64-linux-android
+            toolchain: natives/cmake/toolchains/android-aarch64.cmake
+            linux_packages: "cmake ninja-build"
+            bootlin_url: ""
+            android_ndk: true
           # Windows MSVC 2022
           - os: windows-2022
             target: x86_64-pc-windows-msvc
@@ -113,6 +120,12 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Set up Android NDK
+        if: matrix.android_ndk
+        run: |
+          echo "Using NDK $ANDROID_NDK_LATEST_HOME" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
 
       - name: Set up JDK
         uses: actions/setup-java@v5

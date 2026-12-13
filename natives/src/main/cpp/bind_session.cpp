@@ -21,9 +21,15 @@ constexpr const char *ROSTER_MAP_CLASS_NAME = "moe/kyokobot/libdave/RosterMap";
 // KeyPairContextType is a raw pointer whose pointee must outlive the session.
 // The bindings pass an empty context, so hand out a shared interned string
 // instead of a pointer into released JNI string memory.
-const char *sessionContextStorage() {
+mls::KeyPairContextType sessionContext() {
+#if defined(__ANDROID__)
+  // On Android the context is a JNIEnv*, only used for persistent keys,
+  // which libdave is built without (PERSISTENT_KEYS is off)
+  return nullptr;
+#else
   static const std::string *storage = new std::string();
   return storage->c_str();
+#endif
 }
 
 mls::ISession *toSession(kyoko_dave_session *handle) {
@@ -191,7 +197,7 @@ kyoko_dave_session_create(const char *auth_session_id,
   }
 
   auto session = mls::CreateSession(
-      static_cast<mls::KeyPairContextType>(sessionContextStorage()),
+      sessionContext(),
       auth_session_id != nullptr ? std::string(auth_session_id) : std::string(),
       std::move(failureCallback));
   return reinterpret_cast<kyoko_dave_session *>(session.release());
