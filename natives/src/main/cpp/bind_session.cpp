@@ -11,6 +11,13 @@
 using namespace kyoko::libdave;
 using namespace discord::dave;
 
+struct kyoko_dave_session {
+  std::unique_ptr<discord::dave::mls::ISession> session;
+  // Recognized user ids last applied to the session, so each call can bring
+  // the session's persistent set in line with the ids passed by the caller.
+  std::set<std::string> recognizedUserIds;
+};
+
 struct kyoko_dave_roster {
   std::vector<std::pair<uint64_t, std::vector<uint8_t>>> entries;
 };
@@ -33,7 +40,7 @@ mls::KeyPairContextType sessionContext() {
 }
 
 mls::ISession *toSession(kyoko_dave_session *handle) {
-  return reinterpret_cast<mls::ISession *>(handle);
+  return handle->session.get();
 }
 
 kyoko_dave_session *fromHandle(jlong handle) {
@@ -55,6 +62,22 @@ std::set<std::string> toUserIdSet(const char *const *userIds, size_t count) {
     }
   }
   return userIdSet;
+}
+
+void syncRecognizedUsers(kyoko_dave_session *handle,
+                         std::set<std::string> &&userIds) {
+  for (const auto &userId : handle->recognizedUserIds) {
+    if (userIds.find(userId) == userIds.end()) {
+      handle->session->RemoveRecognizedUser(userId);
+    }
+  }
+  for (const auto &userId : userIds) {
+    if (handle->recognizedUserIds.find(userId) ==
+        handle->recognizedUserIds.end()) {
+      handle->session->AddRecognizedUser(userId);
+    }
+  }
+  handle->recognizedUserIds = std::move(userIds);
 }
 
 kyoko_dave_roster *toRoster(RosterMap &&rosterMap) {
@@ -200,11 +223,13 @@ kyoko_dave_session_create(const char *auth_session_id,
       sessionContext(),
       auth_session_id != nullptr ? std::string(auth_session_id) : std::string(),
       std::move(failureCallback));
-  return reinterpret_cast<kyoko_dave_session *>(session.release());
+  auto handle = new kyoko_dave_session();
+  handle->session = std::move(session);
+  return handle;
 }
 
 void kyoko_dave_session_destroy(kyoko_dave_session *session) {
-  delete toSession(session);
+  delete session;
 }
 
 void kyoko_dave_session_init(kyoko_dave_session *session, uint16_t version,
@@ -247,9 +272,10 @@ bool kyoko_dave_session_process_proposals(
     kyoko_dave_session *session, const uint8_t *proposals,
     size_t proposals_size, const char *const *recognized_user_ids,
     size_t recognized_user_ids_count, uint8_t **out_data, size_t *out_size) {
+  syncRecognizedUsers(
+      session, toUserIdSet(recognized_user_ids, recognized_user_ids_count));
   auto result = toSession(session)->ProcessProposals(
-      toVector(proposals, proposals_size),
-      toUserIdSet(recognized_user_ids, recognized_user_ids_count));
+      toVector(proposals, proposals_size));
   if (!result) {
     return false;
   }
@@ -282,9 +308,10 @@ int32_t kyoko_dave_session_process_commit(kyoko_dave_session *session,
 kyoko_dave_roster *kyoko_dave_session_process_welcome(
     kyoko_dave_session *session, const uint8_t *welcome, size_t welcome_size,
     const char *const *recognized_user_ids, size_t recognized_user_ids_count) {
-  auto rosterMap = toSession(session)->ProcessWelcome(
-      toVector(welcome, welcome_size),
-      toUserIdSet(recognized_user_ids, recognized_user_ids_count));
+  syncRecognizedUsers(
+      session, toUserIdSet(recognized_user_ids, recognized_user_ids_count));
+  auto rosterMap =
+      toSession(session)->ProcessWelcome(toVector(welcome, welcome_size));
   if (!rosterMap) {
     return nullptr;
   }
