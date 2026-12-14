@@ -82,6 +82,5 @@ We use the following markers to mark changes:
 ### Current patches
 
 - [mlspp/CMakeLists.txt](mlspp/CMakeLists.txt): Fixed clang-cl build.
-- [libdave/cpp/includes/dave/dave.h](libdave/cpp/includes/dave/dave.h): Disabled symbol exports, as we only want to export the JNI symbols.
 - [libdave/cpp/CMakeLists.txt](libdave/cpp/CMakeLists.txt): Fixed clang-cl build; skip vendored Debug-only sanitizer setup when sanitizers are configured by the parent project.
 - [CMakeLists.txt](CMakeLists.txt): Respect user-provided `CMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF` (required for sanitizer builds); propagate `ENABLE_SANITIZERS` to the JNI glue and mlspp.
